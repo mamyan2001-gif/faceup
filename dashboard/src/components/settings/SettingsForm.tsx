@@ -8,12 +8,16 @@ import { Tabs } from "@/components/ui/tabs";
 import { useFaceFlow } from "@/lib/store";
 import * as Slider from "@radix-ui/react-slider";
 import type { ThemeMode, UploadSpeed } from "@/types";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 export function SettingsForm({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   const settings = useFaceFlow((state) => state.settings);
   const patch = useFaceFlow((state) => state.patchSettings);
+  const fillImmichKey = useFaceFlow((state) => state.fillImmichKey);
   const [section, setSection] = useState("general");
+  useEffect(() => {
+    void fillImmichKey();
+  }, [fillImmichKey]);
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent title="Settings" className="max-w-none">
@@ -48,7 +52,7 @@ export function SettingsForm({ open, onOpenChange }: { open: boolean; onOpenChan
           />
         </label>
         <label className="mt-3 block text-sm text-mute">
-          API key
+          Immich API key
           <input
             type="password"
             defaultValue={settings.apiKey}

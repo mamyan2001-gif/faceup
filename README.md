@@ -52,8 +52,8 @@ The file is sent to the folder of the member recognized in it. A file that is al
 
 `organize.py` is the older path. It imports `./photos` into Immich, waits for clustering, asks for names in the terminal, and uploads each person to one Google Drive parent folder.
 
-1. Create an admin account at http://localhost:2283 and an API key with full permissions.
-2. Put that key in `.env` as `IMMICH_API_KEY`.
+1. Create an admin account at http://localhost:2283.
+2. Open FaceUP. It creates an Immich API key and saves it in `.env` as `IMMICH_API_KEY`.
 3. Put the Drive folder id in `DRIVE_PARENT_ID`.
 4. Save a Google OAuth Desktop client as `credentials.json` in this directory.
 5. `python3 -m pip install -r requirements.txt` then `python3 organize.py`.

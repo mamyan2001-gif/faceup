@@ -57,6 +57,16 @@ const TOPICS = [
     ],
   },
   {
+    id: "immich",
+    title: "Immich",
+    summary: "The API key in General is filled from the local Immich account.",
+    steps: [
+      "Open the Immich server URL shown in Settings → General and create the admin account the first time.",
+      "Reload FaceUP. The Immich API key is created for that account and filled in.",
+      "The same key is saved in .env for the older organize.py script.",
+    ],
+  },
+  {
     id: "upload",
     title: "Upload",
     summary: "Each photo is sent to the folder of the first recognized member in it.",

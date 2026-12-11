@@ -64,6 +64,7 @@ interface FaceState {
   dismissPerson: (id: string) => void;
   driveConnected: boolean;
   refreshDrive: () => Promise<void>;
+  fillImmichKey: () => Promise<void>;
   startUpload: () => Promise<void>;
   cancelUpload: () => void;
   clearBanner: () => void;
@@ -453,6 +454,7 @@ export const useFaceFlow = create<FaceState>((set, get) => ({
     const onboarded = localStorage.getItem("faceflow-onboarded") === "1";
     set({ settings, onboarded, driveLinks: readDriveLinks(), faceAssignments: readFaceAssignments() });
     get().patchSettings(settings);
+    await get().fillImmichKey();
     try {
       const [data, driveLinks, loadedRoster, faceAssignments] = await Promise.all([
         loadPipeline(settings),
@@ -827,6 +829,14 @@ export const useFaceFlow = create<FaceState>((set, get) => ({
       void fetch(`/api/members/${id}`, { method: "DELETE" }).catch(() => undefined);
     }
     get().toast("Member removed");
+  },
+  fillImmichKey: async () => {
+    if (get().settings.apiKey) return;
+    const response = await fetch("/api/immich-config").catch(() => null);
+    if (!response?.ok) return;
+    const body = (await response.json().catch(() => null)) as { apiKey?: string } | null;
+    if (!body?.apiKey || get().settings.apiKey) return;
+    get().patchSettings({ apiKey: body.apiKey });
   },
   refreshDrive: async () => {
     const response = await fetch("/api/drive").catch(() => null);
