@@ -1,10 +1,19 @@
 # FaceUP dashboard
 
-Next.js app for the FaceUP organizer. Setup, Docker, and the Python tools are documented in the repository root [README](../README.md).
+This folder is the FaceUP web app. Install, Docker, and the Python tools are documented in the [project README](../README.md).
+
+From the repository root:
+
+```bash
+./scripts/install-deps.sh
+./scripts/run.sh
+```
+
+To start only this app, with Immich already running:
 
 ```bash
 npm install
 npm run dev
 ```
 
-Open http://localhost:3000. The face model must already be running at http://127.0.0.1:3003.
+Open http://localhost:3000. Recognition uses the face model at http://127.0.0.1:3003.
