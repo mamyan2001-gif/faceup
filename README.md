@@ -4,6 +4,8 @@ FaceUP is a local app for sorting photos by person. It recognizes faces on your 
 
 Photos, names, and Google sign-in stay on this machine. Nothing is sent to a FaceUP server.
 
+![FaceUP dashboard](docs/dashboard.png)
+
 ## Features
 
 - Import JPEG photos and browse them in a paged grid
