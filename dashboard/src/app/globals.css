@@ -1,0 +1,154 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root,
+.dark {
+  --bg: #071726;
+  --surface: #0f2839;
+  --border: #243f5b;
+  --text: #f4f7fa;
+  --muted: #9bb8cd;
+  --accent: 106 168 208;
+  --accent-solid: #6aa8d0;
+  --on-accent: #071726;
+  --ok: #3dbe86;
+  --warn: #e0b15a;
+  --danger: #d60707;
+  --card-shadow: 0 4px 24px rgba(7, 23, 38, 0.28);
+}
+
+.light {
+  --bg: #d9e6f2;
+  --surface: #ffffff;
+  --border: #b7c9d9;
+  --text: #071726;
+  --muted: #3a5f7d;
+  --accent: 22 107 172;
+  --accent-solid: #166bac;
+  --on-accent: #ffffff;
+  --ok: #0d7a40;
+  --warn: #8a5a10;
+  --danger: #d60707;
+  --card-shadow: 0 10px 28px rgba(15, 40, 57, 0.1);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+}
+
+button,
+input,
+select {
+  font: inherit;
+}
+
+::selection {
+  background: rgb(var(--accent) / 0.35);
+}
+
+.light .site-bar {
+  background: #0f2839;
+  color: #f4f7fa;
+  border-color: #243f5b;
+}
+
+.light .site-icon {
+  border-color: #6aa8d0;
+  color: #d7e6f2;
+}
+
+.light .site-icon:hover {
+  color: #ffffff;
+}
+
+.light .site-menu {
+  background: #ffffff;
+  border-color: #d5e0ea;
+}
+
+.light .site-tabs {
+  background: #e8f1f8;
+  border-color: #c5d4e2;
+}
+
+.light .site-tabs [aria-selected="true"] {
+  background: #0f2839;
+  color: #ffffff;
+}
+
+.light .tone-blue {
+  border-top: 4px solid #166bac;
+  background: #f4f8fc;
+}
+
+.light .tone-slate {
+  border-top: 4px solid #4b7492;
+  background: #f3f7fb;
+}
+
+.light .tone-green {
+  border-top: 4px solid #0d7a40;
+  background: #f3f8f4;
+}
+
+.light .tone-red {
+  border-top: 4px solid #d60707;
+  background: #fdf7f7;
+}
+
+.light .tone-blue .tone-icon {
+  color: #166bac;
+}
+
+.light .tone-slate .tone-icon {
+  color: #4b7492;
+}
+
+.light .tone-green .tone-icon {
+  color: #0d7a40;
+}
+
+.light .tone-red .tone-icon {
+  color: #d60707;
+}
+
+@keyframes shimmer {
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+.shake {
+  animation: shake 320ms ease-out;
+}
+
+@keyframes shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(-4px);
+  }
+  40% {
+    transform: translateX(4px);
+  }
+  60% {
+    transform: translateX(-4px);
+  }
+  80% {
+    transform: translateX(4px);
+  }
+}
