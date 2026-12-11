@@ -39,4 +39,5 @@ next-env.d.ts
 /data/drive-links.json
 /data/people.json
 /data/face-assignments.json
+/data/google-drive.json
 /data/member-portraits/

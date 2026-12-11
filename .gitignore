@@ -20,4 +20,5 @@ accuracy-test/session-photos/
 accuracy-test/web-photos/
 __pycache__/
 *.pyc
+.venv/
 .DS_Store

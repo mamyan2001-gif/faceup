@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { photoInView } from "@/lib/people";
 import { useFaceFlow } from "@/lib/store";
 import { CloudUpload, FolderInput, ScanSearch } from "lucide-react";
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 
 export function QuickActions() {
   const importPhotos = useFaceFlow((state) => state.importPhotos);
@@ -38,12 +38,17 @@ export function MainActions() {
   const cancelUpload = useFaceFlow((state) => state.cancelUpload);
   const uploadRunning = useFaceFlow((state) => state.uploadRunning);
   const mlReady = useFaceFlow((state) => state.mlReady);
+  const driveConnected = useFaceFlow((state) => state.driveConnected);
+  const refreshDrive = useFaceFlow((state) => state.refreshDrive);
   const photos = useFaceFlow((state) => state.photos);
   const people = useFaceFlow((state) => state.people);
   const checkedIds = useFaceFlow((state) => state.checkedIds);
   const photoFilter = useFaceFlow((state) => state.photoFilter);
   const photoQuery = useFaceFlow((state) => state.photoQuery);
   const hasChecked = photos.some((photo) => checkedIds[photo.id] && photoInView(photo, people, photoFilter, photoQuery));
+  useEffect(() => {
+    void refreshDrive();
+  }, [refreshDrive]);
   return (
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
       <Button size="lg" variant="quiet" className="w-full" disabled={mlRunning} onClick={() => void rerunMl()}>
@@ -53,8 +58,8 @@ export function MainActions() {
         size="lg"
         variant="quiet"
         className="w-full"
-        disabled={mlRunning || (!uploadRunning && (!hasChecked || !mlReady))}
-        onClick={() => (uploadRunning ? cancelUpload() : startUpload())}
+        disabled={mlRunning || (!uploadRunning && (!driveConnected || !hasChecked || !mlReady))}
+        onClick={() => (uploadRunning ? cancelUpload() : void startUpload())}
       >
         <CloudUpload className="h-5 w-5" /> {uploadRunning ? "Cancel upload" : "Upload to Drive"}
       </Button>

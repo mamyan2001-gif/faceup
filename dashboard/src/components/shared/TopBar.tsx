@@ -7,7 +7,7 @@ import { Tooltip } from "@/components/ui/tooltip";
 import { useFaceFlow } from "@/lib/store";
 import type { TabId } from "@/types";
 import { ScanFace, Settings } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { SettingsForm } from "@/components/settings/SettingsForm";
 
 const TABS = [
@@ -21,7 +21,17 @@ export function TopBar() {
   const setTab = useFaceFlow((state) => state.setTab);
   const banner = useFaceFlow((state) => state.banner);
   const hydrate = useFaceFlow((state) => state.hydrate);
+  const toast = useFaceFlow((state) => state.toast);
   const [settingsOpen, setSettingsOpen] = useState(false);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const drive = params.get("drive");
+    if (!drive) return;
+    if (drive === "connected") toast("Google Drive connected");
+    else if (drive === "error") toast(params.get("message") || "Google Drive connection failed");
+    window.history.replaceState(null, "", window.location.pathname);
+  }, [toast]);
 
   return (
     <header className="sticky top-0 z-30">

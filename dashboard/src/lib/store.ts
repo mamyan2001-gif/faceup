@@ -62,7 +62,9 @@ interface FaceState {
   mergeInto: (targetId: string) => void;
   splitSelected: () => void;
   dismissPerson: (id: string) => void;
-  startUpload: () => void;
+  driveConnected: boolean;
+  refreshDrive: () => Promise<void>;
+  startUpload: () => Promise<void>;
   cancelUpload: () => void;
   clearBanner: () => void;
   clearUploadResult: () => void;
@@ -392,6 +394,7 @@ export const useFaceFlow = create<FaceState>((set, get) => ({
   onboarded: true,
   banner: null,
   toasts: [],
+  driveConnected: false,
   uploadRunning: false,
   uploadLog: [],
   uploadDone: 0,
@@ -825,10 +828,26 @@ export const useFaceFlow = create<FaceState>((set, get) => ({
     }
     get().toast("Member removed");
   },
-  startUpload: () => {
+  refreshDrive: async () => {
+    const response = await fetch("/api/drive").catch(() => null);
+    if (!response?.ok) {
+      set({ driveConnected: false });
+      return;
+    }
+    const body = (await response.json().catch(() => null)) as { connected?: boolean } | null;
+    set({ driveConnected: Boolean(body?.connected) });
+  },
+  startUpload: async () => {
     if (get().uploadRunning) return;
     if (!get().mlReady || get().mlRunning) {
       get().toast("Re-run ML before uploading");
+      return;
+    }
+    const drive = await fetch("/api/drive")
+      .then((response) => (response.ok ? response.json() : null))
+      .catch(() => null) as { configured?: boolean; connected?: boolean } | null;
+    if (!drive?.connected) {
+      get().toast(drive?.configured ? "Connect Google Drive in Settings" : "Add a Google client in Settings");
       return;
     }
     const inView = get().photos.filter((photo) => photoInView(photo, get().people, get().photoFilter, get().photoQuery));
@@ -862,66 +881,79 @@ export const useFaceFlow = create<FaceState>((set, get) => ({
       uploadLog: skipLine ? [skipLine] : [],
     });
     if (missing.length) get().toast(missingDriveMessage(missing));
-    let index = 0;
-    const retried = new Set<string>();
-    const step = () => {
-      if (stopUpload || index >= queue.length) {
-        if (!stopUpload) {
-          const uploadedNow = queue.filter((item) => get().photos.find((photo) => photo.id === item.id)?.uploaded);
-          const checkedIds = { ...get().checkedIds };
-          for (const item of uploadedNow) delete checkedIds[item.id];
-          set({
-            uploadRunning: false,
-            mlReady: false,
-            checkedIds,
-            activity: pushActivity(get().activity, `Uploaded ${uploadedNow.length} of ${queue.length} filtered photos to Drive`),
-          });
-          writeProgress(get().photos, get().people);
-          writeMlReady(false);
-          get().toast("Upload finished");
-        } else {
-          set({ uploadRunning: false });
-        }
-        return;
-      }
-      const photo = queue[index];
-      index += 1;
-      const fail = index % 17 === 0 && !retried.has(photo.id);
+    let succeeded = 0;
+    for (const photo of queue) {
+      if (stopUpload) break;
       const personId = photo.faces.find((face) => face.personId)?.personId;
       const folder = (personId && get().driveLinks[personId]?.trim()) || "";
       if (!folder) {
-        uploadTimer = setTimeout(step, delayFor(get().settings.uploadSpeed));
-        return;
+        set({ uploadDone: get().uploadDone + 1 });
+        continue;
       }
-      const line: LogLine = {
-        id: crypto.randomUUID(),
-        at: clock(),
-        text: fail
-          ? `Uploading ${photo.filename} → ${folder} ... rate limit, retrying`
-          : `Uploading ${photo.filename} → ${folder} ... done`,
-        ok: !fail,
-      };
-      if (fail) {
-        retried.add(photo.id);
-        set({ uploadLog: [...get().uploadLog, line].slice(-80) });
-        index -= 1;
-      } else {
+      try {
+        const fileResponse = await fetch(photo.src);
+        if (!fileResponse.ok) throw new Error("Could not read the photo");
+        const form = new FormData();
+        form.set("file", await fileResponse.blob(), photo.filename);
+        form.set("filename", photo.filename);
+        form.set("folder", folder);
+        const response = await fetch("/api/drive/upload", { method: "POST", body: form });
+        const body = (await response.json().catch(() => null)) as { message?: string; skipped?: boolean; folderName?: string } | null;
+        if (stopUpload) break;
+        if (!response.ok) throw new Error(body?.message || "Upload failed");
         const photos = get().photos.map((item) => (item.id === photo.id ? { ...item, uploaded: true } : item));
+        succeeded += 1;
+        const folderName = body?.folderName || "Drive";
         set({
           photos,
           uploadDone: get().uploadDone + 1,
-          uploadLog: [...get().uploadLog, line].slice(-80),
+          uploadLog: [
+            ...get().uploadLog,
+            {
+              id: crypto.randomUUID(),
+              at: clock(),
+              text: body?.skipped ? `${photo.filename} is already in ${folderName}` : `Uploaded ${photo.filename} to ${folderName}`,
+              ok: true,
+            },
+          ].slice(-80),
         });
         writeProgress(photos, get().people);
+      } catch (error) {
+        if (stopUpload) break;
+        const message = error instanceof Error ? error.message : "Upload failed";
+        set({
+          uploadDone: get().uploadDone + 1,
+          uploadLog: [...get().uploadLog, { id: crypto.randomUUID(), at: clock(), text: `${photo.filename}: ${message}`, ok: false }].slice(-80),
+        });
       }
-      uploadTimer = setTimeout(step, delayFor(get().settings.uploadSpeed));
-    };
-    uploadTimer = setTimeout(step, 200);
+      const pause = delayFor(get().settings.uploadSpeed);
+      if (pause > 0 && !stopUpload) {
+        await new Promise((resolve) => {
+          uploadTimer = setTimeout(resolve, pause);
+        });
+      }
+    }
+    if (stopUpload) {
+      set({ uploadRunning: false });
+      return;
+    }
+    const uploadedNow = queue.filter((item) => get().photos.find((photo) => photo.id === item.id)?.uploaded);
+    const checkedIds = { ...get().checkedIds };
+    for (const item of uploadedNow) delete checkedIds[item.id];
+    set({
+      uploadRunning: false,
+      mlReady: succeeded > 0 ? false : get().mlReady,
+      checkedIds,
+      activity: pushActivity(get().activity, `Uploaded ${succeeded} of ${queue.length} photos to Drive`),
+    });
+    writeProgress(get().photos, get().people);
+    if (succeeded > 0) writeMlReady(false);
+    get().toast(succeeded ? `Uploaded ${succeeded} of ${queue.length} to Drive` : "Upload failed");
   },
   cancelUpload: () => {
+    if (!get().uploadRunning) return;
     stopUpload = true;
     if (uploadTimer) clearTimeout(uploadTimer);
-    set({ uploadRunning: false });
     get().toast("Upload cancelled");
   },
   clearBanner: () => set({ banner: null }),

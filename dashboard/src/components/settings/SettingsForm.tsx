@@ -1,6 +1,8 @@
 "use client";
 
+import { DriveAccount } from "@/components/settings/DriveAccount";
 import { DriveLinks } from "@/components/settings/DriveLinks";
+import { Instructions } from "@/components/settings/Instructions";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Tabs } from "@/components/ui/tabs";
 import { useFaceFlow } from "@/lib/store";
@@ -22,10 +24,18 @@ export function SettingsForm({ open, onOpenChange }: { open: boolean; onOpenChan
           onChange={setSection}
           tabs={[
             { id: "general", label: "General" },
-            { id: "drive", label: "Drive links" },
+            { id: "drive", label: "Drive" },
+            { id: "instructions", label: "Instructions" },
           ]}
         />
-        {section === "drive" ? <DriveLinks /> : null}
+        {section === "instructions" ? <Instructions /> : null}
+        {section === "drive" ? (
+          <>
+            <DriveAccount />
+            <h3 className="mt-8 text-sm font-semibold">Member folders</h3>
+            <DriveLinks />
+          </>
+        ) : null}
         {section === "general" ? (
           <>
         <label className="mt-4 block text-sm text-mute">
@@ -71,9 +81,9 @@ export function SettingsForm({ open, onOpenChange }: { open: boolean; onOpenChan
           <Tabs
             value={settings.uploadSpeed}
             tabs={[
-              { id: "fast", label: "Fast (parallel)" },
-              { id: "steady", label: "Steady (0.1s delay)" },
-              { id: "safe", label: "Safe (0.5s delay)" },
+              { id: "fast", label: "Fast" },
+              { id: "steady", label: "Steady (0.1s pause)" },
+              { id: "safe", label: "Safe (0.5s pause)" },
             ]}
             onChange={(value) => patch({ uploadSpeed: value as UploadSpeed })}
           />
